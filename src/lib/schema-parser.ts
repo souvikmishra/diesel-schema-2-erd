@@ -31,9 +31,16 @@ export function parseSchema(schema: string): SchemaData {
 
   while ((tableMatch = tableRegex.exec(schema)) !== null) {
     const tableContent = tableMatch[1];
-    const tableName = tableContent.match(/(\w+)\s*\(/)?.[1];
+    const tableNameMatch = tableContent.match(/(\w+)\s*\(([^)]+)\)/);
+    const tableName = tableNameMatch?.[1];
+    const primaryKeyStr = tableNameMatch?.[2];
 
     if (!tableName) continue;
+
+    // Parse primary key columns
+    const primaryKeys = primaryKeyStr
+      ? primaryKeyStr.split(',').map((key) => key.trim())
+      : [];
 
     const columns: Column[] = [];
     const columnRegex = /(\w+)\s*->\s*([^,]+)/g;
@@ -42,7 +49,7 @@ export function parseSchema(schema: string): SchemaData {
     while ((columnMatch = columnRegex.exec(tableContent)) !== null) {
       const columnName = columnMatch[1];
       const columnType = columnMatch[2].trim();
-      const isPrimary = tableContent.includes(`(${columnName})`);
+      const isPrimary = primaryKeys.includes(columnName);
 
       columns.push({
         name: columnName,

@@ -4,7 +4,6 @@ import { useCallback, useRef, useMemo, useEffect } from 'react';
 import ReactFlow, {
   Background,
   Controls,
-  MiniMap,
   useNodesState,
   useEdgesState,
 } from 'reactflow';
@@ -117,7 +116,6 @@ export default function ERDDiagram({ tables, relationships }: ERDDiagramProps) {
       >
         <Background />
         <Controls />
-        <MiniMap />
       </ReactFlow>
     </div>
   );
