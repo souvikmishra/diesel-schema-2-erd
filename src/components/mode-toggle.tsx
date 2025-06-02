@@ -23,8 +23,18 @@ const themes = [
 
 export function ModeToggle() {
   const { theme, setTheme } = useTheme();
+  const [mounted, setMounted] = React.useState(false);
+
+  // After mounting, we have access to the theme
+  React.useEffect(() => setMounted(true), []);
 
   const getThemeIcon = () => {
+    if (!mounted) {
+      return (
+        <Monitor className="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all text-foreground group-hover:text-accent-foreground" />
+      );
+    }
+
     const currentTheme =
       themes.find((t) => t.id === theme) || themes[themes.length - 1];
     const Icon = currentTheme.icon;
