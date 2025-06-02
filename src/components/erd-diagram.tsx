@@ -4,14 +4,19 @@ import { useCallback, useRef, useMemo, useEffect } from 'react';
 import ReactFlow, {
   Background,
   Controls,
+  MiniMap,
   useNodesState,
   useEdgesState,
+  Node,
+  Edge,
+  Position,
 } from 'reactflow';
 import 'reactflow/dist/style.css';
 import { Button } from './ui/button';
 import { Download } from 'lucide-react';
 import TableNode from './table-node';
 import { toPng } from 'html-to-image';
+import dagre from 'dagre';
 
 interface ERDDiagramProps {
   tables: {
@@ -30,6 +35,39 @@ interface ERDDiagramProps {
   }[];
 }
 
+const nodeWidth = 250;
+const nodeHeight = 200;
+
+function getLayoutedElements(nodes: Node[], edges: Edge[]) {
+  const dagreGraph = new dagre.graphlib.Graph();
+  dagreGraph.setDefaultEdgeLabel(() => ({}));
+  dagreGraph.setGraph({ rankdir: 'LR', nodesep: 60, ranksep: 80 });
+
+  nodes.forEach((node) => {
+    dagreGraph.setNode(node.id, { width: nodeWidth, height: nodeHeight });
+  });
+
+  edges.forEach((edge) => {
+    dagreGraph.setEdge(edge.source, edge.target);
+  });
+
+  dagre.layout(dagreGraph);
+
+  return nodes.map((node) => {
+    const nodeWithPosition = dagreGraph.node(node.id);
+    return {
+      ...node,
+      position: {
+        x: nodeWithPosition.x - nodeWidth / 2,
+        y: nodeWithPosition.y - nodeHeight / 2,
+      },
+      // This is important for React Flow to not override the position
+      sourcePosition: Position.Right,
+      targetPosition: Position.Left,
+    };
+  });
+}
+
 export default function ERDDiagram({ tables, relationships }: ERDDiagramProps) {
   const reactFlowWrapper = useRef<HTMLDivElement>(null);
 
@@ -40,18 +78,18 @@ export default function ERDDiagram({ tables, relationships }: ERDDiagramProps) {
     []
   );
 
-  const initialNodes = useMemo(
+  const baseNodes = useMemo(
     () =>
       tables.map((table) => ({
         id: table.name,
         type: 'table',
-        position: { x: Math.random() * 800, y: Math.random() * 400 },
         data: { label: table.name, columns: table.columns },
+        position: { x: 0, y: 0 }, // Will be set by Dagre
       })),
     [tables]
   );
 
-  const initialEdges = useMemo(
+  const baseEdges = useMemo(
     () =>
       relationships.map((rel) => ({
         id: `${rel.from}-${rel.to}`,
@@ -64,14 +102,19 @@ export default function ERDDiagram({ tables, relationships }: ERDDiagramProps) {
     [relationships]
   );
 
-  const [nodes, , onNodesChange] = useNodesState(initialNodes);
-  const [edges, , onEdgesChange] = useEdgesState(initialEdges);
+  const layoutedNodes = useMemo(
+    () => getLayoutedElements(baseNodes, baseEdges),
+    [baseNodes, baseEdges]
+  );
+
+  const [nodes, , onNodesChange] = useNodesState(layoutedNodes);
+  const [edges, , onEdgesChange] = useEdgesState(baseEdges);
 
   // Log initial values
   useEffect(() => {
-    console.log('Initial Nodes:', initialNodes);
-    console.log('Initial Edges:', initialEdges);
-  }, [initialNodes, initialEdges]);
+    console.log('Initial Nodes:', layoutedNodes);
+    console.log('Initial Edges:', baseEdges);
+  }, [layoutedNodes, baseEdges]);
 
   // Log state changes
   useEffect(() => {
@@ -113,9 +156,11 @@ export default function ERDDiagram({ tables, relationships }: ERDDiagramProps) {
         onEdgesChange={onEdgesChange}
         nodeTypes={nodeTypes}
         fitView
+        fitViewOptions={{ padding: 0.2 }}
       >
         <Background />
         <Controls />
+        <MiniMap />
       </ReactFlow>
     </div>
   );
