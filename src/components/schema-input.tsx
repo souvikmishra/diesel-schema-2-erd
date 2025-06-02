@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -33,6 +33,7 @@ export default function SchemaInput() {
   const [schema, setSchema] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [schemaData, setSchemaData] = useState<SchemaData | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const handleFileUpload = async (
     event: React.ChangeEvent<HTMLInputElement>
@@ -43,6 +44,11 @@ export default function SchemaInput() {
     try {
       const text = await file.text();
       setSchema(text);
+      setTimeout(() => {
+        if (textareaRef.current) {
+          textareaRef.current.scrollTop = textareaRef.current.scrollHeight;
+        }
+      }, 0);
     } catch (error) {
       console.error('Error reading file:', error);
     }
@@ -91,10 +97,11 @@ export default function SchemaInput() {
         </TabsContent>
         <TabsContent value="paste">
           <Textarea
+            ref={textareaRef}
             placeholder="Paste your schema.rs content here..."
             value={schema}
             onChange={handleTextChange}
-            className="min-h-[200px]"
+            className="min-h-[200px] max-h-[400px] overflow-y-auto"
           />
         </TabsContent>
       </Tabs>

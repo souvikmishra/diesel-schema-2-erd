@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Moon, Sun } from 'lucide-react';
+import { Moon, Sun, Palette, Monitor } from 'lucide-react';
 import { useTheme } from 'next-themes';
 
 import { Button } from '@/components/ui/button';
@@ -12,28 +12,46 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
+const themes = [
+  { id: 'light', label: 'Light', icon: Sun },
+  { id: 'dark', label: 'Dark', icon: Moon },
+  { id: 'monokai', label: 'Monokai', icon: Palette },
+  { id: 'catppuccin', label: 'Catppuccin', icon: Palette },
+  { id: 'claude', label: 'Claude', icon: Palette },
+  { id: 'system', label: 'System', icon: Monitor },
+] as const;
+
 export function ModeToggle() {
-  const { setTheme } = useTheme();
+  const { theme, setTheme } = useTheme();
+
+  const getThemeIcon = () => {
+    const currentTheme =
+      themes.find((t) => t.id === theme) || themes[themes.length - 1];
+    const Icon = currentTheme.icon;
+    return (
+      <Icon className="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all text-foreground group-hover:text-accent-foreground" />
+    );
+  };
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="icon">
-          <Sun className="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
-          <Moon className="absolute h-[1.2rem] w-[1.2rem] rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
+        <Button className="group" size="icon" variant="outline">
+          {getThemeIcon()}
           <span className="sr-only">Toggle theme</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem onClick={() => setTheme('light')}>
-          Light
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => setTheme('dark')}>
-          Dark
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => setTheme('system')}>
-          System
-        </DropdownMenuItem>
+        {themes.map(({ id, label, icon: Icon }) => (
+          <DropdownMenuItem
+            className="group"
+            key={id}
+            onClick={() => setTheme(id)}
+          >
+            <Icon className="text-foreground group-focus:text-accent-foreground w-4 h-4 mr-2" />
+            {label}
+          </DropdownMenuItem>
+        ))}
       </DropdownMenuContent>
     </DropdownMenu>
   );

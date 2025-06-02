@@ -55,7 +55,7 @@ export function parseSchema(schema: string): SchemaData {
     tables.push({ name: tableName, columns });
   }
 
-  // Extract relationships
+  // Extract relationships from joinable! macros
   const joinableRegex = /diesel::joinable!\(([^)]+)\)/g;
   let joinableMatch;
 
@@ -64,13 +64,68 @@ export function parseSchema(schema: string): SchemaData {
     const [from, to] = joinableContent.split('->').map((s) => s.trim());
 
     if (from && to) {
-      relationships.push({
-        from,
-        to,
-        type: 'one-to-many', // Default to one-to-many, can be refined based on column types
-      });
+      // Find the tables involved in the relationship
+      const fromTable = tables.find((t) => t.name === from);
+      const toTable = tables.find((t) => t.name === to);
+
+      if (fromTable && toTable) {
+        // Check if there's a foreign key in the "from" table that references the "to" table
+        const foreignKeyColumn = fromTable.columns.find((col) => {
+          // Look for columns that might be foreign keys to the "to" table
+          return (
+            col.name.toLowerCase().includes(toTable.name.toLowerCase()) ||
+            col.name.toLowerCase().includes('id') ||
+            col.name.toLowerCase().includes('key')
+          );
+        });
+
+        if (foreignKeyColumn) {
+          // If we found a foreign key, it's a one-to-many relationship
+          relationships.push({
+            from: fromTable.name,
+            to: toTable.name,
+            type: 'one-to-many',
+          });
+        } else {
+          // If no foreign key is found, it's a many-to-many relationship
+          relationships.push({
+            from: fromTable.name,
+            to: toTable.name,
+            type: 'many-to-many',
+          });
+        }
+      }
     }
   }
+
+  // Also look for foreign key relationships in column names
+  tables.forEach((table) => {
+    table.columns.forEach((column) => {
+      // Check if the column name suggests a foreign key relationship
+      const foreignTableName = tables.find(
+        (t) =>
+          column.name.toLowerCase().includes(t.name.toLowerCase()) &&
+          t.name !== table.name
+      )?.name;
+
+      if (foreignTableName) {
+        // Check if this relationship already exists
+        const relationshipExists = relationships.some(
+          (r) =>
+            (r.from === table.name && r.to === foreignTableName) ||
+            (r.from === foreignTableName && r.to === table.name)
+        );
+
+        if (!relationshipExists) {
+          relationships.push({
+            from: table.name,
+            to: foreignTableName,
+            type: 'one-to-many',
+          });
+        }
+      }
+    });
+  });
 
   return { tables, relationships };
 }
