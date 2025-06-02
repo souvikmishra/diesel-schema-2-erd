@@ -1,9 +1,7 @@
 'use client';
 
-import { useCallback, useRef } from 'react';
+import { useCallback, useRef, useMemo, useEffect } from 'react';
 import ReactFlow, {
-  Node,
-  Edge,
   Background,
   Controls,
   MiniMap,
@@ -15,10 +13,6 @@ import { Button } from './ui/button';
 import { Download } from 'lucide-react';
 import TableNode from './table-node';
 import { toPng } from 'html-to-image';
-
-const nodeTypes = {
-  table: TableNode,
-};
 
 interface ERDDiagramProps {
   tables: {
@@ -40,24 +34,51 @@ interface ERDDiagramProps {
 export default function ERDDiagram({ tables, relationships }: ERDDiagramProps) {
   const reactFlowWrapper = useRef<HTMLDivElement>(null);
 
-  const initialNodes: Node[] = tables.map((table) => ({
-    id: table.name,
-    type: 'table',
-    position: { x: Math.random() * 800, y: Math.random() * 400 },
-    data: { label: table.name, columns: table.columns },
-  }));
+  const nodeTypes = useMemo(
+    () => ({
+      table: TableNode,
+    }),
+    []
+  );
 
-  const initialEdges: Edge[] = relationships.map((rel) => ({
-    id: `${rel.from}-${rel.to}`,
-    source: rel.from,
-    target: rel.to,
-    type: 'smoothstep',
-    animated: true,
-    label: rel.type,
-  }));
+  const initialNodes = useMemo(
+    () =>
+      tables.map((table) => ({
+        id: table.name,
+        type: 'table',
+        position: { x: Math.random() * 800, y: Math.random() * 400 },
+        data: { label: table.name, columns: table.columns },
+      })),
+    [tables]
+  );
+
+  const initialEdges = useMemo(
+    () =>
+      relationships.map((rel) => ({
+        id: `${rel.from}-${rel.to}`,
+        source: rel.from,
+        target: rel.to,
+        type: 'smoothstep',
+        animated: true,
+        label: rel.type,
+      })),
+    [relationships]
+  );
 
   const [nodes, , onNodesChange] = useNodesState(initialNodes);
   const [edges, , onEdgesChange] = useEdgesState(initialEdges);
+
+  // Log initial values
+  useEffect(() => {
+    console.log('Initial Nodes:', initialNodes);
+    console.log('Initial Edges:', initialEdges);
+  }, [initialNodes, initialEdges]);
+
+  // Log state changes
+  useEffect(() => {
+    console.log('Current Nodes:', nodes);
+    console.log('Current Edges:', edges);
+  }, [nodes, edges]);
 
   const downloadDiagram = useCallback(async () => {
     if (!reactFlowWrapper.current) return;

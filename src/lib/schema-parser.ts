@@ -64,36 +64,16 @@ export function parseSchema(schema: string): SchemaData {
     const [from, to] = joinableContent.split('->').map((s) => s.trim());
 
     if (from && to) {
-      // Find the tables involved in the relationship
-      const fromTable = tables.find((t) => t.name === from);
-      const toTable = tables.find((t) => t.name === to);
+      // Extract the table names
+      const fromTable = from.split(' ')[0];
+      const toTable = to.split(' ')[0];
 
       if (fromTable && toTable) {
-        // Check if there's a foreign key in the "from" table that references the "to" table
-        const foreignKeyColumn = fromTable.columns.find((col) => {
-          // Look for columns that might be foreign keys to the "to" table
-          return (
-            col.name.toLowerCase().includes(toTable.name.toLowerCase()) ||
-            col.name.toLowerCase().includes('id') ||
-            col.name.toLowerCase().includes('key')
-          );
+        relationships.push({
+          from: fromTable,
+          to: toTable,
+          type: 'one-to-many', // In Diesel, joinable! typically represents one-to-many relationships
         });
-
-        if (foreignKeyColumn) {
-          // If we found a foreign key, it's a one-to-many relationship
-          relationships.push({
-            from: fromTable.name,
-            to: toTable.name,
-            type: 'one-to-many',
-          });
-        } else {
-          // If no foreign key is found, it's a many-to-many relationship
-          relationships.push({
-            from: fromTable.name,
-            to: toTable.name,
-            type: 'many-to-many',
-          });
-        }
       }
     }
   }
