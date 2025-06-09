@@ -21,7 +21,7 @@ export default function TableNode({ data }: TableNodeProps) {
         {data.label}
       </div>
       <div className="p-2">
-        {data.columns.map((column, index) => (
+        {data.columns.map((column) => (
           <div
             key={column.name}
             className="text-sm py-1 border-b last:border-b-0 flex items-center gap-2"
