@@ -53,23 +53,26 @@ export default function Home() {
   // Single column layout when no schema data
   if (!schemaData) {
     return (
-      <Card className="max-w-2xl mx-auto">
-        <CardHeader>
-          <CardTitle>Schema Input</CardTitle>
-          <CardDescription>
-            Upload your schema.rs file or paste its contents below
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <SchemaInput
-            onSchemaChange={handleSchemaChange}
-            schema={schemaText}
-            onSchemaTextChange={handleSchemaTextChange}
-            activeTab={activeTab}
-            onTabChange={handleTabChange}
-          />
-        </CardContent>
-      </Card>
+      <div className="h-[calc(100vh-12rem)]">
+        <Card className="max-w-2xl mx-auto h-full flex flex-col">
+          <CardHeader className="flex-shrink-0">
+            <CardTitle>Schema Input</CardTitle>
+            <CardDescription>
+              Upload your schema.rs file or paste its contents below
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex-1 flex flex-col min-h-0">
+            <SchemaInput
+              onSchemaChange={handleSchemaChange}
+              schema={schemaText}
+              onSchemaTextChange={handleSchemaTextChange}
+              activeTab={activeTab}
+              onTabChange={handleTabChange}
+              schemaData={schemaData}
+            />
+          </CardContent>
+        </Card>
+      </div>
     );
   }
 
@@ -91,6 +94,7 @@ export default function Home() {
               onSchemaTextChange={handleSchemaTextChange}
               activeTab={activeTab}
               onTabChange={handleTabChange}
+              schemaData={schemaData}
             />
           </CardContent>
         </Card>
