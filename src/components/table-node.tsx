@@ -24,14 +24,18 @@ export default function TableNode({ data }: TableNodeProps) {
         {data.columns.map((column, index) => (
           <div
             key={column.name}
-            className="text-sm py-1 border-b last:border-b-0"
+            className="text-sm py-1 border-b last:border-b-0 flex items-center gap-2"
           >
             <span className="font-medium">{column.name}</span>
-            <span className="text-muted-foreground ml-2">
+            <span className="text-muted-foreground">
               {column.type}
               {column.isPrimary && ' 🔑'}
-              {column.isNullable && ' ?'}
             </span>
+            {column.isNullable && (
+              <span className="ml-2 px-2 py-0.5 rounded bg-yellow-100 text-yellow-800 text-xs font-semibold border border-yellow-300">
+                NULLABLE
+              </span>
+            )}
           </div>
         ))}
       </div>

@@ -49,14 +49,22 @@ export function parseSchema(schema: string): SchemaData {
 
     while ((columnMatch = columnRegex.exec(tableContent)) !== null) {
       const columnName = columnMatch[1];
-      const columnType = columnMatch[2].trim();
+      let columnType = columnMatch[2].trim();
       const isPrimary = primaryKeys.includes(columnName);
-
+      let isNullable = false;
+      if (columnType.includes('Nullable')) {
+        isNullable = true;
+        // Remove Nullable<> wrapper
+        const match = columnType.match(/Nullable<(.+)>/);
+        if (match) {
+          columnType = match[1];
+        }
+      }
       columns.push({
         name: columnName,
         type: columnType,
         isPrimary,
-        isNullable: columnType.includes('Nullable'),
+        isNullable,
       });
     }
 

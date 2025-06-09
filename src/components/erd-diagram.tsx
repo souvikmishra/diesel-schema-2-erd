@@ -46,7 +46,10 @@ function getLayoutedElements(nodes: Node[], edges: Edge[]) {
   dagreGraph.setGraph({ rankdir: 'LR', nodesep: 60, ranksep: 80 });
 
   nodes.forEach((node) => {
-    dagreGraph.setNode(node.id, { width: nodeWidth, height: nodeHeight });
+    // Dynamically calculate node height based on number of columns (min 200px)
+    const columns = node.data?.columns || [];
+    const dynamicHeight = Math.max(200, 40 + columns.length * 28); // header + per-row height
+    dagreGraph.setNode(node.id, { width: nodeWidth, height: dynamicHeight });
   });
 
   edges.forEach((edge) => {
@@ -61,7 +64,7 @@ function getLayoutedElements(nodes: Node[], edges: Edge[]) {
       ...node,
       position: {
         x: nodeWithPosition.x - nodeWidth / 2,
-        y: nodeWithPosition.y - nodeHeight / 2,
+        y: nodeWithPosition.y - (nodeWithPosition.height || nodeHeight) / 2,
       },
       // This is important for React Flow to not override the position
       sourcePosition: Position.Right,
@@ -109,19 +112,20 @@ export default function ERDDiagram({ tables, relationships }: ERDDiagramProps) {
     [relationships, selectedEdge]
   );
 
-  const layoutedNodes = useMemo(
-    () => getLayoutedElements(baseNodes, baseEdges),
-    [baseNodes, baseEdges]
-  );
+  const [nodes, setNodes, onNodesChange] = useNodesState([]);
+  const [edges, setEdges, onEdgesChange] = useEdgesState([]);
 
-  const [nodes, , onNodesChange] = useNodesState(layoutedNodes);
-  const [edges, , onEdgesChange] = useEdgesState(baseEdges);
+  useEffect(() => {
+    const layoutedNodes = getLayoutedElements(baseNodes, baseEdges);
+    setNodes(layoutedNodes);
+    setEdges(baseEdges);
+  }, [baseNodes, baseEdges, setNodes, setEdges]);
 
   // Log initial values
   useEffect(() => {
-    console.log('Initial Nodes:', layoutedNodes);
+    console.log('Initial Nodes:', baseNodes);
     console.log('Initial Edges:', baseEdges);
-  }, [layoutedNodes, baseEdges]);
+  }, [baseNodes, baseEdges]);
 
   // Log state changes
   useEffect(() => {
