@@ -38,12 +38,11 @@ interface ERDDiagramProps {
 }
 
 const nodeWidth = 250;
-const nodeHeight = 200;
 
 function getLayoutedElements(nodes: Node[], edges: Edge[]) {
   const dagreGraph = new dagre.graphlib.Graph();
   dagreGraph.setDefaultEdgeLabel(() => ({}));
-  dagreGraph.setGraph({ rankdir: 'LR', nodesep: 60, ranksep: 80 });
+  dagreGraph.setGraph({ rankdir: 'TB', nodesep: 60, ranksep: 80 });
 
   nodes.forEach((node) => {
     // Dynamically calculate node height based on number of columns (min 200px)
@@ -63,8 +62,8 @@ function getLayoutedElements(nodes: Node[], edges: Edge[]) {
     return {
       ...node,
       position: {
-        x: nodeWithPosition.x - nodeWidth / 2,
-        y: nodeWithPosition.y - (nodeWithPosition.height || nodeHeight) / 2,
+        x: nodeWithPosition.x - nodeWidth,
+        y: nodeWithPosition.y,
       },
       // This is important for React Flow to not override the position
       sourcePosition: Position.Right,
