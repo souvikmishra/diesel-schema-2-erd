@@ -6,7 +6,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Upload, FileText } from 'lucide-react';
 import { parseSchema } from '@/lib/schema-parser';
-import ERDDiagram from './erd-diagram';
 
 interface Table {
   name: string;
@@ -30,8 +29,21 @@ interface SchemaData {
   relationships: Relationship[];
 }
 
-export default function SchemaInput() {
-  const [schema, setSchema] = useState('');
+interface SchemaInputProps {
+  onSchemaChange?: (data: SchemaData | null) => void;
+  schema: string;
+  onSchemaTextChange: (text: string) => void;
+  activeTab: string;
+  onTabChange: (tab: string) => void;
+}
+
+export default function SchemaInput({
+  onSchemaChange,
+  schema,
+  onSchemaTextChange,
+  activeTab,
+  onTabChange,
+}: SchemaInputProps) {
   const [isProcessing, setIsProcessing] = useState(false);
   const [schemaData, setSchemaData] = useState<SchemaData | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -44,7 +56,8 @@ export default function SchemaInput() {
 
     try {
       const text = await file.text();
-      setSchema(text);
+      onSchemaTextChange(text);
+      onTabChange('paste'); // Switch to paste tab to show the content
       setTimeout(() => {
         if (textareaRef.current) {
           textareaRef.current.scrollTop = textareaRef.current.scrollHeight;
@@ -56,7 +69,7 @@ export default function SchemaInput() {
   };
 
   const handleTextChange = (event: React.ChangeEvent<HTMLTextAreaElement>) => {
-    setSchema(event.target.value);
+    onSchemaTextChange(event.target.value);
   };
 
   const processSchema = async () => {
@@ -66,6 +79,7 @@ export default function SchemaInput() {
     try {
       const parsedData = parseSchema(schema);
       setSchemaData(parsedData);
+      onSchemaChange?.(parsedData);
     } catch (error) {
       console.error('Error processing schema:', error);
     } finally {
@@ -73,9 +87,20 @@ export default function SchemaInput() {
     }
   };
 
+  const clearSchema = () => {
+    onSchemaTextChange('');
+    setSchemaData(null);
+    onSchemaChange?.(null);
+    onTabChange('upload'); // Reset to upload tab
+  };
+
   return (
-    <div className="space-y-4">
-      <Tabs defaultValue="upload" className="w-full">
+    <div className="space-y-4 flex flex-col h-full">
+      <Tabs
+        value={activeTab}
+        onValueChange={onTabChange}
+        className="w-full flex flex-col flex-1"
+      >
         <TabsList className="grid w-full grid-cols-2">
           <TabsTrigger value="upload">
             <Upload className="w-4 h-4 mr-2" />
@@ -86,8 +111,8 @@ export default function SchemaInput() {
             Paste Schema
           </TabsTrigger>
         </TabsList>
-        <TabsContent value="upload">
-          <div className="grid w-full max-w-sm items-center gap-1.5">
+        <TabsContent value="upload" className="flex-1">
+          <div className="grid w-full max-w-sm items-center gap-1.5 h-full">
             <input
               type="file"
               accept=".rs"
@@ -96,33 +121,31 @@ export default function SchemaInput() {
             />
           </div>
         </TabsContent>
-        <TabsContent value="paste">
+        <TabsContent value="paste" className="flex-1">
           <Textarea
             ref={textareaRef}
             placeholder="Paste your schema.rs content here..."
             value={schema}
             onChange={handleTextChange}
-            className="min-h-[200px] max-h-[400px] overflow-y-auto"
+            className="min-h-[200px] max-h-[600px] overflow-y-auto"
           />
         </TabsContent>
       </Tabs>
 
-      <Button
-        onClick={processSchema}
-        disabled={!schema || isProcessing}
-        className="w-full"
-      >
-        {isProcessing ? 'Processing...' : 'Generate ERD'}
-      </Button>
-
-      {schemaData && (
-        <div className="mt-8">
-          <ERDDiagram
-            tables={schemaData.tables}
-            relationships={schemaData.relationships}
-          />
-        </div>
-      )}
+      <div className="flex gap-2">
+        <Button
+          onClick={processSchema}
+          disabled={!schema || isProcessing}
+          className="flex-1"
+        >
+          {isProcessing ? 'Processing...' : 'Generate ERD'}
+        </Button>
+        {schemaData && (
+          <Button onClick={clearSchema} variant="outline">
+            Clear
+          </Button>
+        )}
+      </div>
     </div>
   );
 }

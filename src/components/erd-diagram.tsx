@@ -210,7 +210,7 @@ export default function ERDDiagram({ tables, relationships }: ERDDiagramProps) {
 
   return (
     <div
-      className="h-[600px] w-full border rounded-lg relative"
+      className="h-full w-full border rounded-lg relative"
       ref={reactFlowWrapper}
     >
       <div className="absolute top-4 right-4 z-10">
