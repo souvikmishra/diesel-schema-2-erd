@@ -32,7 +32,8 @@ interface ERDDiagramProps {
   relationships: {
     from: string;
     to: string;
-    type: 'one-to-one' | 'one-to-many' | 'many-to-many';
+    type: 'one-to-one' | 'one-to-many' | 'many-to-one' | 'many-to-many';
+    foreignKey?: string;
   }[];
 }
 
@@ -67,24 +68,6 @@ function getLayoutedElements(nodes: Node[], edges: Edge[]) {
       targetPosition: Position.Left,
     };
   });
-}
-
-function getForeignKey(
-  tables: ERDDiagramProps['tables'],
-  from: string,
-  to: string
-) {
-  // Try to find a column in 'from' that references 'to'
-  const fromTable = tables.find((t) => t.name === from);
-  const toTable = tables.find((t) => t.name === to);
-  if (!fromTable || !toTable) return null;
-  // Heuristic: column name contains toTable name or 'id'
-  const fk = fromTable.columns.find(
-    (col) =>
-      col.name.toLowerCase().includes(toTable.name.toLowerCase()) ||
-      col.name.toLowerCase().includes('id')
-  );
-  return fk ? fk.name : null;
 }
 
 export default function ERDDiagram({ tables, relationships }: ERDDiagramProps) {
@@ -181,32 +164,37 @@ export default function ERDDiagram({ tables, relationships }: ERDDiagramProps) {
       (r) => `${r.from}-${r.to}` === selectedEdge.id
     );
     if (rel) {
-      const fk = getForeignKey(tables, rel.from, rel.to);
+      const fk = rel.foreignKey; // Use the foreignKey from relationship data
       let fromLabel = rel.from;
       let toLabel = rel.to;
       let description: React.ReactNode = '';
-      if (rel.type === 'one-to-many') {
+
+      // Update the relationship descriptions based on the actual schema
+      if (rel.type === 'many-to-one') {
         fromLabel = `${rel.from} (Many)`;
         toLabel = `${rel.to} (One)`;
         description = (
           <span>
-            Each record in <code>{rel.from}</code> can relate to many in{' '}
-            <code>{rel.to}</code>; each in <code>{rel.to}</code> relates to one
-            in <code>{rel.from}</code>.
+            Each record in <code>{rel.from}</code> references one record in{' '}
+            <code>{rel.to}</code> through the foreign key <code>{fk}</code>.
           </span>
         );
       } else if (rel.type === 'one-to-one') {
         description = (
           <span>
-            Each record in <code>{rel.from}</code> relates to one in{' '}
-            <code>{rel.to}</code> and vice versa.
+            Each record in <code>{rel.from}</code> has a one-to-one relationship
+            with <code>{rel.to}</code> through the foreign key <code>{fk}</code>
+            .
           </span>
         );
-      } else if (rel.type === 'many-to-many') {
+      } else if (rel.type === 'one-to-many') {
+        fromLabel = `${rel.from} (One)`;
+        toLabel = `${rel.to} (Many)`;
         description = (
           <span>
-            Records in <code>{rel.from}</code> can relate to many in{' '}
-            <code>{rel.to}</code> and vice versa.
+            Each record in <code>{rel.from}</code> can be referenced by many
+            records in <code>{rel.to}</code> through the foreign key{' '}
+            <code>{fk}</code>.
           </span>
         );
       }

@@ -21,7 +21,8 @@ interface Table {
 interface Relationship {
   from: string;
   to: string;
-  type: 'one-to-one' | 'one-to-many' | 'many-to-many';
+  type: 'one-to-one' | 'one-to-many' | 'many-to-one' | 'many-to-many';
+  foreignKey?: string;
 }
 
 interface SchemaData {
